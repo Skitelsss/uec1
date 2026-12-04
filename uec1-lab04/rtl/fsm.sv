@@ -1,17 +1,17 @@
 /* Copyright (C) 2025  AGH University of Krakow */
 
 module fsm #(
-    parameter logic [6:0] MAX_COUNT = 6'd20,
-    parameter logic [6:0] DONE_COUNT = 6'd5,
-    parameter logic [6:0] LED_DELAY = 6'd12,
-    parameter logic [6:0] LED_BLINKING = 6'd40
+    parameter logic [5:0] MAX_COUNT = 6'd20,
+    parameter logic [5:0] DONE_COUNT = 6'd5,
+    parameter logic [5:0] LED_DELAY = 6'd12,
+    parameter logic [5:0] LED_BLINKING = 6'd40
 ) (
     input logic clk,
     input logic rst_n,
     output logic done,
+    output logic led,
     input logic trigger,
-
-    output bit led
+    input logic en
 );
 
 
@@ -57,19 +57,15 @@ always_comb begin
             end
         end
         ACTIVE: begin
+            counter_nxt = counter + 6'd1;
             if (counter == (MAX_COUNT - 6'd1)) begin
                 state_nxt = DONE;
-                counter_nxt = 6'd0;
-            end else begin
-                counter_nxt = counter + 6'd1;
             end
         end
         DONE: begin
-            if (counter == (DONE_COUNT - 6'd1)) begin
-                state_nxt = IDLE;
-                counter_nxt = 6'd0;
-            end else begin
-                counter_nxt = counter + 6'd1;
+            counter_nxt = counter + 6'd1;
+            if (counter == (MAX_COUNT + DONE_COUNT - 6'd1)) begin
+                state_nxt = LED;
             end
         end
         LED: begin
@@ -80,25 +76,39 @@ always_comb begin
                 counter_nxt = counter + 6'd1;
             end
         end
+        default: begin
+            state_nxt = IDLE;
+            counter_nxt = 6'd0;
+        end
     endcase
 end
 
-/* Output Decode Logic */
+/* Output Decode Logic (Mealy) */
 always_comb begin
     done = 1'b0;
     led = 1'b0;
 
     case (state)
-        IDLE: ;
-        ACTIVE: ;
+        IDLE: begin
+            done = 1'b0;
+            led = 1'b0;
+        end
+        ACTIVE: begin
+            if (counter >= LED_DELAY) begin
+                led = en & counter[2];
+            end
+        end
         DONE: begin
             done = 1'b1;
+            led = en & counter[2];
         end
-
         LED: begin
-            led = counter[2];
+            led = en & counter[2];
         end
-    
+        default: begin
+            done = 1'b0;
+            led = 1'b0;
+        end
     endcase
 end
 
