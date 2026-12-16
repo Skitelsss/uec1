@@ -1,0 +1,5 @@
+sv work ../../rtl/ring_counter.sv
+sv work ../../rtl/sseg_mux.sv
+sv work ../../rtl/hex2sseg.sv
+sv work ../../rtl/sseg.sv
+sv work ../../sim/sseg/sseg_test.sv
